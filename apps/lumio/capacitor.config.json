@@ -1,0 +1,13 @@
+{
+  "appId": "com.studio.lumio",
+  "appName": "LUMIO",
+  "webDir": "www",
+  "server": {
+    "url": "https://lumio-8l2ore.v2.appdeploy.ai/",
+    "cleartext": false,
+    "allowNavigation": ["lumio-8l2ore.v2.appdeploy.ai"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
