@@ -1,0 +1,13 @@
+{
+  "appId": "com.studio.densai",
+  "appName": "Dens AI",
+  "webDir": "www",
+  "server": {
+    "url": "https://dens-ai-j1ova4.v2.appdeploy.ai/",
+    "cleartext": false,
+    "allowNavigation": ["dens-ai-j1ova4.v2.appdeploy.ai"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
