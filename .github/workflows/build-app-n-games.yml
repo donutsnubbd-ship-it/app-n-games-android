@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Build production site
+        env:
+          VITE_SUPABASE_URL: https://sfaieuuxyuhzovhfocdx.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_H1eWmBsOWl3pEyEgWhLCzg_yG2N0vDy
         run: npm run build
       - name: Point built assets to public CDN
         run: |
