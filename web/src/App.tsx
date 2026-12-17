@@ -55,7 +55,7 @@ function App() {
   async function refreshRole(current:any) {
     if(!current){setRole('user');return;}
     try {
-      await supabase.rpc('claim_first_app_owner');
+      // Roles are provisioned by the owner; public sign-up never grants privileges.
       const {data}=await supabase.from('user_roles').select('role').eq('user_id',current.id).maybeSingle();
       setRole(data?.role||'user');
     } catch { setRole('user'); }
