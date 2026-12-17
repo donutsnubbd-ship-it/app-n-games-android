@@ -71,6 +71,7 @@ function App() {
     });
     return ()=>{window.clearInterval(timer);subscription.unsubscribe();};
   },[]);
+  useEffect(()=>{const p=projects.find(item=>item.id===targetId);if(p)setEditForm({name:p.name,tagline:p.tagline,description:p.description});},[projects,targetId]);
   const visible=useMemo(()=>projects.filter(p=>{
     const matches=(p.name+' '+p.tagline+' '+p.category+' '+p.description).toLowerCase().includes(query.toLowerCase());
     const kind=filter==='All'||(filter==='Social'&&/social|video|live|game/i.test(p.category))||(filter==='AI'&&/ai|artificial/i.test(p.category))||(filter==='Tools'&&/search|browser|tool/i.test(p.category));
