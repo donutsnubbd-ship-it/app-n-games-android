@@ -41,6 +41,7 @@ function App() {
   const [iconFile,setIconFile]=useState<File|null>(null);
   const [releaseFile,setReleaseFile]=useState<File|null>(null);
   const [form,setForm]=useState(blankForm);
+  const [editForm,setEditForm]=useState({name:'',tagline:'',description:''});
 
   async function refreshProjects() {
     setSyncing(true);
@@ -142,6 +143,23 @@ function App() {
     }catch(err:any){setNotice(err?.message||'Could not publish this project.');}
     finally{setBusy(false);}
   }
+  async function updateDetails(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setNotice('');
+    try{
+      if(!user) throw new Error('Sign in before editing projects.');
+      const project=projects.find(p=>p.id===targetId);
+      if(!project) throw new Error('Choose a project.');
+      const name=editForm.name.trim(),tagline=editForm.tagline.trim(),description=editForm.description.trim();
+      if(!name||!tagline||!description) throw new Error('Name, short description, and full description are required.');
+      const {error}=await supabase.from('app_projects').update({
+        name,tagline,description,updated_at:new Date().toISOString()
+      }).eq('id',targetId);
+      if(error) throw error;
+      setNotice('App name and description saved.');await refreshProjects();
+      setSelected(current=>current?.id===targetId?{...current,name,tagline,description}:current);
+    }catch(err:any){setNotice(err?.message||'Could not save app details.');}
+    finally{setBusy(false);}
+  }
   async function updateAssets(e:React.FormEvent){
     e.preventDefault();setBusy(true);setNotice('');
     try{
@@ -216,7 +234,14 @@ function App() {
         <div className="admin-account"><span>Signed in as {user?.email}</span><span className="role-pill">{role}</span><button onClick={()=>supabase.auth.signOut().then(()=>{setAdminOpen(false);setNotice('Signed out.')})}><LogOut size={14}/> Sign out</button></div>
         <form onSubmit={updateAssets} className="publish-form">
           <div className="admin-section-title"><ImagePlus size={16}/> Update an existing app</div>
-          <label>Project<select value={targetId} onChange={e=>setTargetId(e.target.value)}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Project<select value={targetId} onChange={e=>{const id=e.target.value;setTargetId(id);const p=projects.find(item=>item.id===id);if(p)setEditForm({name:p.name,tagline:p.tagline,description:p.description});}}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <form onSubmit={updateDetails} className="publish-form edit-details-form">
+            <div className="admin-section-title"><Package size={16}/> Edit app name & description</div>
+            <label>App name<input required maxLength={50} value={editForm.name} onChange={e=>setEditForm({...editForm,name:e.target.value})} placeholder="App name"/></label>
+            <label>Short description<input required maxLength={100} value={editForm.tagline} onChange={e=>setEditForm({...editForm,tagline:e.target.value})} placeholder="Short description"/></label>
+            <label>Full description<textarea required maxLength={1500} value={editForm.description} onChange={e=>setEditForm({...editForm,description:e.target.value})} placeholder="Describe this app..."/></label>
+            <button className="publish-button" type="submit" disabled={busy}><CheckCircle2 size={17}/>{busy?'Saving…':'Save app details'}</button>
+          </form>
           <label className="file-field"><span>Original app icon <small>PNG, JPG or WebP · up to 2 MB</small></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setIconFile(e.target.files?.[0]||null)}/>{iconFile&&<small className="file-picked"><CheckCircle2 size={13}/>{iconFile.name}</small>}</label>
           <label className="file-field"><span>Release package <small>APK, AAB, ZIP, EXE, MSI, DMG or AppImage · up to 100 MB</small></span><input type="file" accept=".apk,.aab,.zip,.exe,.msi,.dmg,.appimage,application/zip,application/vnd.android.package-archive" onChange={e=>setReleaseFile(e.target.files?.[0]||null)}/>{releaseFile&&<small className="file-picked"><CheckCircle2 size={13}/>{releaseFile.name}</small>}</label>
           <button className="publish-button" type="submit" disabled={busy}><UploadCloud size={17}/>{busy?'Uploading…':'Save icon / release files'}</button>
