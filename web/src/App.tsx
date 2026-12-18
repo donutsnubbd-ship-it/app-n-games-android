@@ -89,7 +89,7 @@ function App() {
     try {
       const result=authMode==='signin'
         ? await supabase.auth.signInWithPassword({email:email.trim(),password})
-        : await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin+'/ ' .trim()}});
+        : await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin}});
       if(result.error) throw result.error;
       if(authMode==='signup'&&!result.data.session){setNotice('Account created. Check your email to confirm it, then sign in.');setAuthMode('signin');}
       else {setAuthOpen(false);setPassword('');setNotice('Signed in successfully.');setAdminOpen(true);}
