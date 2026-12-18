@@ -286,9 +286,9 @@ function App() {
         <div className="admin-account"><span>Signed in as {user?.email}</span><span className="role-pill">{role==='owner'?'OWNER':role.toUpperCase()}</span><button onClick={()=>supabase.auth.signOut().then(()=>{setAdminOpen(false);setNotice('Signed out.')})}><LogOut size={14}/> Sign out</button></div>
         <div className="publish-form">
           <div className="admin-section-title"><ImagePlus size={16}/> Update an existing app</div>
-          <label>Project<select value={targetId} onChange={e=>{const id=e.target.value;setTargetId(id);const p=projects.find(item=>item.id===id);if(p)setEditForm({name:p.name,tagline:p.tagline,description:p.description});}}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label>Project<select value={targetId} onChange={e=>{const id=e.target.value;setTargetId(id);const p=projects.find(item=>item.id===id);if(p)setEditForm({name:p.name,tagline:p.tagline,description:p.description,category:p.category||'App',version:p.version||'1.0.0',url:p.url||'',accent:p.accent||'#8068f5',features:(p.features||[]).join(', ')});}}>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <form onSubmit={updateDetails} className="publish-form edit-details-form">
-            <div className="admin-section-title"><Package size={16}/> Edit app name & description</div>
+            <div className="admin-section-title"><Package size={16}/> Edit app details</div>
             <label>App name<input required maxLength={50} value={editForm.name} onChange={e=>setEditForm({...editForm,name:e.target.value})} placeholder="App name"/></label>
             <label>Short description<input required maxLength={100} value={editForm.tagline} onChange={e=>setEditForm({...editForm,tagline:e.target.value})} placeholder="Short description"/></label>
             <label>Full description<textarea required maxLength={1500} value={editForm.description} onChange={e=>setEditForm({...editForm,description:e.target.value})} placeholder="Describe this app..."/></label>
