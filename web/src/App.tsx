@@ -51,7 +51,9 @@ function App() {
     try {
       const {data,error}=await supabase.from('app_projects').select('*').eq('is_official',true).eq('is_published',true).order('name');
       if(error) throw error;
-      setProjects((data||[]).map((p:any)=>({...p,iconUrl:publicUrl('app-icons',p.icon_path),hasRelease:Boolean(p.download_path)})));
+      const loaded=(data||[]).map((p:any)=>({...p,iconUrl:publicUrl('app-icons',p.icon_path),hasRelease:Boolean(p.download_path)}));
+      setProjects(loaded);
+      if(loaded.length&&!loaded.some((p:any)=>p.id===targetId)) setTargetId(loaded[0].id);
       setLastSync(new Date());
     } catch(err:any) { setNotice(err?.message||'Could not refresh the library.'); }
     finally { setSyncing(false); }
