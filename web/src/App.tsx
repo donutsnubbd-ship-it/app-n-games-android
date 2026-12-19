@@ -34,6 +34,8 @@ function App() {
   const [authMode,setAuthMode]=useState<'signin'|'signup'>('signin');
   const [email,setEmail]=useState('');
   const [password,setPassword]=useState('');
+  const [recoveryMode,setRecoveryMode]=useState(false);
+  const [newPassword,setNewPassword]=useState('');
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const [downloadingId,setDownloadingId]=useState<string|null>(null);
@@ -70,8 +72,14 @@ function App() {
     refreshProjects();
     const timer=window.setInterval(refreshProjects,30000);
     supabase.auth.getUser().then(({data})=>{setUser(data.user);refreshRole(data.user);});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
       setUser(session?.user||null);
+      if(event==='PASSWORD_RECOVERY'){
+        setRecoveryMode(true);
+        setAuthMode('signin');
+        setAuthOpen(true);
+        setNotice('Choose a new password for your owner account.');
+      }
       window.setTimeout(()=>refreshRole(session?.user),0);
     });
     return ()=>{window.clearInterval(timer);subscription.unsubscribe();};
@@ -139,6 +147,28 @@ function App() {
       else {await refreshRole(result.data.user);setAuthOpen(false);setPassword('');setNotice('Signed in successfully.');setAdminOpen(true);}
     } catch(err:any){setNotice(err?.message||'Authentication failed.');}
     finally {setBusy(false);}
+  }
+  async function requestPasswordReset(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setNotice('');
+    try{
+      const address=email.trim();
+      if(!address) throw new Error('Enter the email address for your owner account.');
+      const {error}=await supabase.auth.resetPasswordForEmail(address,{redirectTo:window.location.origin});
+      if(error) throw error;
+      setNotice('If that account exists, a password-reset email has been sent. Check your inbox and spam folder.');
+    }catch(err:any){setNotice(err?.message||'Could not request a password reset.');}
+    finally{setBusy(false);}
+  }
+  async function saveNewPassword(e:React.FormEvent){
+    e.preventDefault();setBusy(true);setNotice('');
+    try{
+      if(newPassword.length<8) throw new Error('Use at least 8 characters for your new password.');
+      const {error}=await supabase.auth.updateUser({password:newPassword});
+      if(error) throw error;
+      setPassword('');setNewPassword('');setRecoveryMode(false);setAuthOpen(false);
+      setNotice('Password updated. You can now sign in with your new password.');
+    }catch(err:any){setNotice(err?.message||'Could not update your password.');}
+    finally{setBusy(false);}
   }
   async function uploadAsset(bucket:string,file:File,projectId:string){
     const max=bucket==='app-icons'?2*1024*1024:100*1024*1024;
@@ -272,12 +302,20 @@ function App() {
     </section></div>}
     {authOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthOpen(false)}}><section className="admin-modal auth-modal">
       <button className="close-modal" onClick={()=>setAuthOpen(false)}><X size={20}/></button><div className="kicker"><LogIn size={14}/> STUDIO ACCOUNT</div><h2>{authMode==='signin'?'Sign in':'Create account'}</h2>
-      <form className="publish-form" onSubmit={signIn}>
-        <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
-        <label>Password<input type="password" required minLength={8} autoComplete={authMode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
-        <button className="publish-button" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button>
-      </form>
-      <p className="auth-switch">{authMode==='signin'?'New to App N Games?':'Already have an account?'} <button onClick={()=>{setAuthMode(authMode==='signin'?'signup':'signin');setNotice('')}}>{authMode==='signin'?'Create an account':'Sign in'}</button></p>
+      {recoveryMode?
+        <form className="publish-form" onSubmit={saveNewPassword}>
+          <label>New password<input type="password" required minLength={8} autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+          <button className="publish-button" disabled={busy}>{busy?'Saving…':'Update password'}</button>
+        </form>
+        :<>
+          <form className="publish-form" onSubmit={signIn}>
+            <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+            <label>Password<input type="password" required minLength={8} autoComplete={authMode==='signin'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 8 characters"/></label>
+            <button className="publish-button" disabled={busy}>{busy?'Please wait…':authMode==='signin'?'Sign in':'Create account'}</button>
+          </form>
+          {authMode==='signin'&&<p className="auth-switch"><button onClick={requestPasswordReset} disabled={busy}>Forgot password?</button></p>}
+          <p className="auth-switch">{authMode==='signin'?'New to App N Games?':'Already have an account?'} <button onClick={()=>{setAuthMode(authMode==='signin'?'signup':'signin');setNotice('')}}>{authMode==='signin'?'Create an account':'Sign in'}</button></p>
+        </>}
       {notice&&<p className="notice">{notice}</p>}
     </section></div>}
     {adminOpen&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAdminOpen(false)}}><section className="admin-modal">
